@@ -3,18 +3,36 @@ import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { UploadCloud, ArrowLeft, PlayCircle } from 'lucide-react';
 
+const HISTORY_KEY = 'poc_history';
+const MAX_HISTORY_ITEMS = 40;
+
 export default function ValidationScreen() {
   const navigate = useNavigate();
   const [queue, setQueue] = useState([]); // Tracks the batch files
   const [isProcessing, setIsProcessing] = useState(false);
 
-  // Helper to convert image to Base64
-  const toBase64 = (file) => new Promise((resolve, reject) => {
+  const fileToDataUrl = (file) => new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.readAsDataURL(file);
     reader.onload = () => resolve(reader.result);
     reader.onerror = (error) => reject(error);
   });
+
+  const saveHistoryWithEviction = (newRecord) => {
+    const existing = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+    let next = [newRecord, ...existing].slice(0, MAX_HISTORY_ITEMS);
+
+    while (next.length > 0) {
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+        return true;
+      } catch {
+        // Remove oldest until size fits quota.
+        next = next.slice(0, -1);
+      }
+    }
+    return false;
+  };
 
   const handleFileChange = (e) => {
     const selectedFiles = Array.from(e.target.files);
@@ -49,7 +67,6 @@ export default function ValidationScreen() {
       formData.append('file', item.file);
 
       try {
-        const base64Image = await toBase64(item.file);
         const response = await axios.post('http://127.0.0.1:8000/api/validate-invoice', formData, {
           headers: { 'Content-Type': 'multipart/form-data' }
         });
@@ -66,6 +83,11 @@ export default function ValidationScreen() {
           else if (reportData.validation_results.some(r => r.status === 'INQUIRY')) overallStatus = 'INQUIRY';
 
           const failedRules = reportData.validation_results.filter(r => r.status !== 'PASS').map(r => r.rule_id).join(', ');
+          const backendImage = response?.data?.ocr_data?.display_image || null;
+          let recordImage = backendImage;
+          if (!recordImage && item.file.type.startsWith('image/')) {
+            recordImage = await fileToDataUrl(item.file);
+          }
 
           const newRecord = {
             id: 'INV-' + Math.floor(1000 + Math.random() * 9000),
@@ -75,12 +97,17 @@ export default function ValidationScreen() {
             failedRules: failedRules || 'None',
             date: new Date().toLocaleDateString(),
             report: reportData,
-            image: response?.data?.ocr_data?.display_image || base64Image,
-            ocr_data: response.data.ocr_data || null
+            image: recordImage,
+            ocr_data: {
+              page_info: response?.data?.ocr_data?.page_info || []
+            }
           };
 
-          const existing = JSON.parse(localStorage.getItem('poc_history') || '[]');
-          localStorage.setItem('poc_history', JSON.stringify([newRecord, ...existing]));
+          const stored = saveHistoryWithEviction(newRecord);
+          if (!stored) {
+            updateQueueItem(item.id, 'rejected', 'Browser storage full. Please clear history and retry.');
+            return;
+          }
           
           updateQueueItem(item.id, 'processed', 'Added to Validation Queue');
         }

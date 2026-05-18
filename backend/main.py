@@ -58,12 +58,18 @@ async def validate_invoice(file: UploadFile = File(...)):
             
             # 3. Run GPT-4o Agent
             validation_report = await asyncio.to_thread(run_validation_agent, ocr_data)
+
+            # Return only report + minimal OCR metadata to keep payload small.
+            ocr_meta = {
+                "display_image": ocr_data.get("display_image"),
+                "page_info": ocr_data.get("page_info", []),
+            }
             
             return {
                 "status": "SUCCESS",
                 "filename": file.filename,
                 "report": validation_report,
-                "ocr_data": ocr_data
+                "ocr_data": ocr_meta
             }
 
         except Exception as e:
