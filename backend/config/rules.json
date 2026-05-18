@@ -1,0 +1,37 @@
+[
+  {
+    "id": "AA2",
+    "name": "Invoice Title Check",
+    "description": "Document must explicitly act as an invoice. Look for '請求書', 'Invoice', '請求請求書', or combined documents like '請求書 / 納品書'. All of these are VALID and should PASS. Pure delivery notes ('納品書' without '請求書') must result in a RETURN."
+  },
+  {
+    "id": "AB4",
+    "name": "Correct Sony Entity",
+    "description": "The Customer name must be a valid Sony entity (e.g., ソニーグループ株式会社). If it is billed to a non-Sony entity (e.g., トヨタ自動車), status is RETURN."
+  },
+  {
+    "id": "AB8",
+    "name": "Recent Invoice Date",
+    "description": "Is the Invoice Date within the current month or recent? If missing or very old, status is INQUIRY."
+  },
+  {
+    "id": "AB11",
+    "name": "RPA/Automation Check",
+    "description": "Do the line items or descriptions mention 'RPA', '自動化', or '開発'? If yes, status is INQUIRY."
+  },
+  {
+    "id": "AB12",
+    "name": "Qualified Invoice (Standard B2B)",
+    "description": "Used for standard B2B transactions. Requires 6 fields: 1. Issuer Name & Reg No, 2. Transaction Date, 3. Description, 4. Amount separated by tax rate (Must be the subtotal before tax, e.g., '小計' or '10%対象', NOT the grand total), 5. Recipient Name, 6. Tax amount per tax rate (e.g., '消費税' or '10%消費税')."
+  },
+  {
+    "id": "AB13",
+    "name": "Qualified Simplified Invoice (B2C)",
+    "description": "Used ONLY if the vendor is Retail, Food Service, Taxi, Travel, or Parking. Requires 5 fields (Recipient Name is NOT required). Fields: 1. Issuer Name & Reg No, 2. Transaction Date, 3. Description, 4. Amount separated by tax rate (Subtotal, e.g., '小計', NOT grand total), 5. Tax amount per tax rate."
+  },
+  {
+    "id": "AB14",
+    "name": "Qualified Return Invoice (Credit Note)",
+    "description": "Used ONLY for refunds, returns, or discounts. Requires 6 fields: 1. Issuer Name & Reg No, 2. Date of return, 3. Date of original transaction, 4. Description of return, 5. Amount of return by tax rate (Subtotal), 6. Tax amount."
+  }
+]
